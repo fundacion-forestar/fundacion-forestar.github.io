@@ -248,43 +248,43 @@ const observer = new IntersectionObserver(entries => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
 
-document.getElementById('contactForm').addEventListener('submit', async e => {
-  e.preventDefault();
+// Envío normal (no AJAX) para que FormSubmit muestre su captcha antes de enviar.
+// Tras el captcha, FormSubmit vuelve a esta misma página con ?enviado=1.
+document.getElementById('contactForm').addEventListener('submit', e => {
   const form = e.target;
+  const setHidden = (name, value) => {
+    let el = form.querySelector('input[name="' + name + '"]');
+    if (!el) { el = document.createElement('input'); el.type = 'hidden'; el.name = name; form.appendChild(el); }
+    el.value = value;
+  };
+  setHidden('_next', location.origin + location.pathname + '?enviado=1#contacto');
+  // Copia de las consultas de bonos de carbono a Relaciones Internacionales
+  if (form.querySelector('[name="interes"]').value === 'carbon') {
+    setHidden('_cc', 'camilomagurno12@gmail.com');
+    setHidden('_subject', '[BONOS] Consulta de bonos de carbono desde fundacionforestar.org');
+  }
   const btn = form.querySelector('.btn-submit');
-  const status = document.getElementById('formStatus');
-  const orig = btn.textContent;
   btn.disabled = true;
   btn.textContent = lang === 'es' ? 'Enviando…' : 'Sending…';
-  if (status) { status.textContent = ''; status.style.color = ''; }
-  try {
-    const data = new FormData(form);
-    // Copia de las consultas de bonos de carbono a Relaciones Internacionales
-    if (data.get('interes') === 'carbon') {
-      data.append('_cc', 'camilomagurno12@gmail.com');
-      data.set('_subject', '[BONOS] Consulta de bonos de carbono desde fundacionforestar.org');
-    }
-    const res = await fetch(form.action, {
-      method: 'POST',
-      headers: { 'Accept': 'application/json' },
-      body: data
-    });
-    if (!res.ok) throw new Error('bad status: ' + res.status);
-    btn.textContent = lang === 'es' ? '✅ ¡Mensaje enviado!' : '✅ Message sent!';
-    btn.style.background = '#4a8c4a';
-    setTimeout(() => { form.reset(); btn.textContent = orig; btn.style.background = ''; btn.disabled = false; }, 3500);
-  } catch (err) {
-    btn.textContent = orig;
-    btn.style.background = '';
-    btn.disabled = false;
-    if (status) {
-      status.style.color = '#c0392b';
-      status.textContent = lang === 'es'
-        ? '⚠️ No se pudo enviar. Escríbenos directo a contacto@fundacionforestar.org o por WhatsApp.'
-        : '⚠️ Could not send. Please email contacto@fundacionforestar.org or WhatsApp us directly.';
-    }
-  }
 });
+
+// Si vuelven con el botón Atrás desde el captcha, reactivar el botón
+window.addEventListener('pageshow', () => {
+  const btn = document.querySelector('#contactForm .btn-submit');
+  if (btn && btn.disabled) { btn.disabled = false; btn.textContent = lang === 'es' ? '🌿 Enviar mensaje' : '🌿 Send message'; }
+});
+
+// Mensaje de confirmación al volver de FormSubmit
+if (new URLSearchParams(location.search).get('enviado') === '1') {
+  const status = document.getElementById('formStatus');
+  if (status) {
+    status.style.color = '#4a8c4a';
+    status.textContent = lang === 'es'
+      ? '✅ ¡Mensaje enviado! Te responderemos pronto.'
+      : '✅ Message sent! We will get back to you soon.';
+  }
+  history.replaceState(null, '', location.pathname + '#contacto');
+}
 
 /* ===== CALCULADORA DE HUELLA DE CARBONO ===== */
 const cEmpSlider = document.getElementById('cEmp');
